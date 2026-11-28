@@ -1,11 +1,10 @@
 /**
  * PROVISIONAL contract for media processing.
  *
- * Nothing implements this yet. The export approach (FFmpeg WASM vs. browser
- * APIs such as WebCodecs / MediaRecorder) will be chosen only after the export
- * spike has been run on real Android and iOS browsers (build step 5).
- * Screens must only talk to this interface, never to a specific library,
- * so the implementation can be swapped without touching any UI.
+ * Implemented by `createMediaRecorderExporter()` in `export.ts`, using Canvas + Web Audio +
+ * MediaRecorder (see that file for the full rationale and browser-support notes from the
+ * export spike). Screens must only talk to this interface, never to a specific library, so the
+ * implementation can be swapped (e.g. for FFmpeg WASM) without touching any UI.
  */
 export interface SlideInput {
   /** Local photo. Never uploaded anywhere. */
@@ -15,7 +14,8 @@ export interface SlideInput {
 
 export interface ExportJob {
   slides: SlideInput[];
-  audio: Blob;
+  /** Zero or more audio files, played back to back in the order given. */
+  audio: Blob[];
 }
 
 export interface ExportProgress {

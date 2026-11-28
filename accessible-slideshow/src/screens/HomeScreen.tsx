@@ -1,17 +1,30 @@
 import { UpdateNotice } from '../components/UpdateNotice';
+import { useAnnouncer } from '../a11y/Announcer';
 import { useI18n } from '../i18n/I18nProvider';
 import { FMT } from '../i18n/strings';
 import { useProject } from '../project/ProjectProvider';
+import type { InstallPromptStatus } from '../pwa/useInstallPrompt';
 import type { PwaStatus } from '../pwa/usePwaStatus';
 
 interface Props {
   onCreate: () => void;
+  onOpenProject: (id: string) => void;
   pwa: PwaStatus;
+  install: InstallPromptStatus;
 }
 
-export function HomeScreen({ onCreate, pwa }: Props) {
+export function HomeScreen({ onCreate, onOpenProject, pwa, install }: Props) {
   const { t, lang } = useI18n();
-  const { project } = useProject();
+  const fmt = FMT[lang];
+  const { projects } = useProject();
+  const { announce } = useAnnouncer();
+
+  const handleInstallClick = async () => {
+    const outcome = await install.promptInstall();
+    if (outcome === 'accepted') announce(t('installAccepted'));
+    else if (outcome === 'dismissed') announce(t('installDismissed'));
+  };
+
   return (
     <>
       <h1 tabIndex={-1} data-screen-heading>
@@ -20,12 +33,36 @@ export function HomeScreen({ onCreate, pwa }: Props) {
       <p className="lead">{t('homeLead')}</p>
 
       <button type="button" className="button button-primary" onClick={onCreate}>
-        {project ? t('continueSlideshow') : t('createSlideshow')}
+        {t('createSlideshow')}
       </button>
 
       <section aria-labelledby="projects-title">
         <h2 id="projects-title">{t('yourSlideshows')}</h2>
-        <p>{project ? FMT[lang].projectSummary(project.photos.length) : t('noSlideshows')}</p>
+        {projects.length === 0 ? (
+          <p>{t('noSlideshows')}</p>
+        ) : (
+          <ol className="photo-list" role="list">
+            {projects.map((p) => {
+              const dateText = fmt.projectDate(p.createdAt);
+              return (
+                <li key={p.id} className="photo-item">
+                  <div className="photo-text">
+                    <span className="photo-position">{dateText}</span>
+                    <bdi className="photo-name">{fmt.projectSummary(p.photoCount)}</bdi>
+                  </div>
+                  <button
+                    type="button"
+                    className="button button-secondary button-compact"
+                    aria-label={fmt.continueProjectLabel(dateText)}
+                    onClick={() => onOpenProject(p.id)}
+                  >
+                    {t('continueSlideshow')}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
       </section>
 
       <section aria-labelledby="privacy-title">
@@ -36,14 +73,25 @@ export function HomeScreen({ onCreate, pwa }: Props) {
 
       <section aria-labelledby="install-title">
         <h2 id="install-title">{t('installTitle')}</h2>
-        <details>
-          <summary>{t('androidSummary')}</summary>
-          <p>{t('androidBody')}</p>
-        </details>
-        <details>
-          <summary>{t('iosSummary')}</summary>
-          <p>{t('iosBody')}</p>
-        </details>
+        {install.isInstalled ? (
+          <p>{t('alreadyInstalled')}</p>
+        ) : (
+          <>
+            {install.canInstall && (
+              <button type="button" className="button button-secondary" onClick={handleInstallClick}>
+                {t('installNowButton')}
+              </button>
+            )}
+            <details>
+              <summary>{t('androidSummary')}</summary>
+              <p>{t('androidBody')}</p>
+            </details>
+            <details>
+              <summary>{t('iosSummary')}</summary>
+              <p>{t('iosBody')}</p>
+            </details>
+          </>
+        )}
         <p>{pwa.offlineReady ? t('offlineReady') : t('offlineNotYet')}</p>
       </section>
 

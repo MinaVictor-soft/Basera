@@ -21,12 +21,12 @@ or a tunnel to your preview server.
 
 ```
 src/
-  app/        App shell, hash router
+  app/        App shell, hash router (home / photos / durations / audio)
   a11y/       Live-region announcer (announce("..."))
   i18n/       Arabic (default, RTL) + English strings, provider, t(key)
   components/ SkipLink, LanguageSwitch, UpdateNotice
-  project/    Photo model (mergePhotos) + in-memory ProjectProvider
-  screens/    HomeScreen, PhotosScreen
+  project/    Photo/Audio models, duration helpers, IndexedDB-backed ProjectProvider
+  screens/    HomeScreen, PhotosScreen, DurationsScreen, AudioScreen
   pwa/        Service worker registration (opt-in updates)
   media/      Provisional exporter interface (no implementation yet)
   styles/     app.css
@@ -36,9 +36,29 @@ src/
 ## Build order status
 
 1. PWA skeleton and accessible home: done
-2. Project state and photo selection: done (in memory only, not saved yet; Remove included)
-3. Accessible ordered list and reorder (Move Up/Down): next
-4-7. Not started
+2. Project state and photo selection: done (saved to IndexedDB; survives reload)
+3. Accessible ordered list and reorder (Move Up/Down): done
+4. Duration and audio selection: done, with two deliberate scope additions beyond the spec
+   (confirmed with the project owner): multiple audio files (reorderable, like photos) instead
+   of exactly one, and local persistence instead of in-memory-only.
+   - Per-photo duration (0.5–60s) set with accessible +/− steppers, not native number spinners.
+   - A default duration applies to newly added photos; "Apply to all photos now" applies it
+     immediately to existing ones too.
+   - Random durations: generate an independent random duration per photo within an adjustable range.
+   - Photo thumbnails (decorative; the position/name text next to them is what screen readers read).
+   - One or more local audio files can be chosen and reordered; each file's length is decoded
+     in-browser (no upload), with a native `<audio controls>` preview player (accessible
+     Play/Pause by default).
+   - The combined audio length is shown next to the total slideshow length for easy comparison.
+     When audio is chosen, no single photo's duration can push the total past that combined
+     length; "Match"/"Randomize to match the audio files' length" set it automatically.
+   - Match a chosen total (independent of any audio file) by spreading it evenly or randomly.
+   - Advanced options (random range, match-a-total, per-photo list) are tucked behind a
+     "More ways to set durations" disclosure so the default screen stays simple.
+   - The whole project (photos, audio, durations) is saved to IndexedDB and restored on reload,
+     so refreshing or reopening any screen resumes exactly where you left off.
+5. Export spike (MP4, tested on real Android/iOS browsers): next
+6-7. Not started
 
 ## Languages
 

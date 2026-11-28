@@ -6,12 +6,22 @@ import { useCallback, useEffect, useState } from 'react';
  *  - it runs on any static host with no server rewrite rules.
  * Later steps add routes here (durations, audio, preview, ...).
  */
-export type Route = 'home' | 'photos';
+export type Route = 'home' | 'photos' | 'durations' | 'audio' | 'export';
 
-const PATHS: Record<Route, string> = { home: '#/', photos: '#/photos' };
+const PATHS: Record<Route, string> = {
+  home: '#/',
+  photos: '#/photos',
+  durations: '#/durations',
+  audio: '#/audio',
+  export: '#/export',
+};
 
 function parse(hash: string): Route {
-  return hash === PATHS.photos ? 'photos' : 'home';
+  if (hash === PATHS.photos) return 'photos';
+  if (hash === PATHS.durations) return 'durations';
+  if (hash === PATHS.audio) return 'audio';
+  if (hash === PATHS.export) return 'export';
+  return 'home';
 }
 
 export function useRoute(): { route: Route; navigate: (to: Route, opts?: { replace?: boolean }) => void } {

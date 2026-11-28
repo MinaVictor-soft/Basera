@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { App } from '../app/App';
 import { FMT, STRINGS } from '../i18n/strings';
-import { mergePhotos } from '../project/photos';
+import { mergePhotos, movePhoto } from '../project/photos';
 import type { Photo } from '../project/photos';
 
 const jpg = (name: string, size = 10) => new File([new Uint8Array(size)], name, { type: 'image/jpeg', lastModified: 1 });
@@ -37,6 +37,25 @@ describe('mergePhotos', () => {
   it('gives each photo a unique id', () => {
     const r = mergePhotos([], [jpg('a.jpg'), jpg('b.jpg', 20)]);
     expect(new Set(r.photos.map((p: Photo) => p.id)).size).toBe(2);
+  });
+});
+
+describe('movePhoto', () => {
+  const names = (photos: Photo[]) => photos.map((p) => p.name);
+  const three = () => mergePhotos([], [jpg('a.jpg'), jpg('b.jpg', 2), jpg('c.jpg', 3)]).photos;
+
+  it('swaps with the previous item on "up"', () => {
+    expect(names(movePhoto(three(), 1, 'up'))).toEqual(['b.jpg', 'a.jpg', 'c.jpg']);
+  });
+
+  it('swaps with the next item on "down"', () => {
+    expect(names(movePhoto(three(), 1, 'down'))).toEqual(['a.jpg', 'c.jpg', 'b.jpg']);
+  });
+
+  it('is a no-op at the start (up) or end (down)', () => {
+    const photos = three();
+    expect(movePhoto(photos, 0, 'up')).toBe(photos);
+    expect(movePhoto(photos, 2, 'down')).toBe(photos);
   });
 });
 
@@ -110,13 +129,49 @@ describe.each([
     expect(screen.getByText(s.noPhotosYet)).toBeInTheDocument();
   });
 
+  it('moves a photo up and down, announces the new position, and keeps focus on the moved item', async () => {
+    const { user, input } = await openPhotosScreen();
+    await user.upload(input, [jpg('a.jpg'), jpg('b.jpg', 20), jpg('c.jpg', 30)]);
+
+    await user.click(screen.getByRole('button', { name: f.moveDownLabel(1, 'a.jpg') }));
+    let items = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('b.jpg');
+    expect(items[1]).toHaveTextContent('a.jpg');
+    await waitFor(() => expect(screen.getByRole('button', { name: f.moveDownLabel(2, 'a.jpg') })).toHaveFocus());
+    await waitFor(() => expect(screen.getByTestId('live-polite')).toHaveTextContent(f.moved('a.jpg', 2, 3)));
+
+    await user.click(screen.getByRole('button', { name: f.moveUpLabel(2, 'a.jpg') }));
+    items = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('a.jpg');
+    // a.jpg is back at the top, so its Move up button is now disabled;
+    // focus falls back to its Move down button instead of being lost.
+    await waitFor(() => expect(screen.getByRole('button', { name: f.moveDownLabel(1, 'a.jpg') })).toHaveFocus());
+    await waitFor(() => expect(screen.getByTestId('live-polite')).toHaveTextContent(f.moved('a.jpg', 1, 3)));
+  });
+
+  it('disables Move up on the first photo and Move down on the last, and falls back focus to the other move button at an edge', async () => {
+    const { user, input } = await openPhotosScreen();
+    await user.upload(input, [jpg('a.jpg'), jpg('b.jpg', 20)]);
+
+    expect(screen.getByRole('button', { name: f.moveUpLabel(1, 'a.jpg') })).toBeDisabled();
+    expect(screen.getByRole('button', { name: f.moveDownLabel(2, 'b.jpg') })).toBeDisabled();
+
+    // Move b.jpg up to the top; its Move up button becomes disabled there,
+    // so focus should fall back to its Move down button instead of being lost.
+    await user.click(screen.getByRole('button', { name: f.moveUpLabel(2, 'b.jpg') }));
+    await waitFor(() => expect(screen.getByRole('button', { name: f.moveDownLabel(1, 'b.jpg') })).toHaveFocus());
+  });
+
   it('keeps the project when going Back, and offers to continue it', async () => {
     const { user, input } = await openPhotosScreen();
     await user.upload(input, [jpg('a.jpg')]);
     await user.click(screen.getByRole('button', { name: s.backHome }));
 
     expect(await screen.findByText(f.projectSummary(1))).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: s.continueSlideshow }));
+    // Each project's Continue button has a unique aria-label (its text + creation date),
+    // so match on the shared prefix rather than the exact visible label.
+    const continuePrefix = f.continueProjectLabel('').replace(/\s+$/, '');
+    await user.click(screen.getByRole('button', { name: (name) => name.startsWith(continuePrefix) }));
     await screen.findByRole('heading', { level: 1, name: s.photosTitle });
     expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(1);
   });
