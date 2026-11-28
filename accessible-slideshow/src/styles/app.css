@@ -1,0 +1,154 @@
+/* Design tokens. Deep teal + paper neutrals; every pair below is >= 7:1 (WCAG AAA) for text. */
+:root {
+  --bg: #f4f7f7;
+  --surface: #ffffff;
+  --ink: #10201f;
+  --ink-soft: #3b4f4e;
+  --line: #9db3b2;
+  --primary: #0a5c5c;
+  --primary-ink: #ffffff;
+  --focus: #b35900;
+  --tap: 3rem; /* 48px minimum touch target */
+  /* System fonts: work offline, respect user text size, and cover Arabic (Tahoma / Noto Sans Arabic / SF Arabic). */
+  font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, 'Noto Sans Arabic', Roboto, sans-serif;
+  font-size: 100%;
+  line-height: 1.55;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1616;
+    --surface: #152322;
+    --ink: #eaf3f2;
+    --ink-soft: #b9cccb;
+    --line: #5d7977;
+    --primary: #7fdcd4;
+    --primary-ink: #062222;
+    --focus: #ffb454;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+    max(2.5rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+}
+
+.top-bar {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: max(1rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) 0 max(1.25rem, env(safe-area-inset-left));
+  display: flex;
+  justify-content: flex-end; /* end of the line: right in English, left in Arabic */
+}
+.lang-switch { width: auto; min-width: var(--tap); }
+.page { padding-top: 0.25rem; }
+.page:focus { outline: none; } /* programmatic focus target only */
+
+h1 { font-size: 2rem; line-height: 1.25; margin: 1rem 0 0.75rem; }
+/* Negative tracking is only for Latin; it breaks Arabic letter joining. Arabic also needs more line height. */
+:lang(en) h1 { letter-spacing: -0.01em; }
+:lang(ar) { line-height: 1.75; }
+:lang(ar) h1, :lang(ar) h2 { line-height: 1.5; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 2.25rem 0 0.5rem; }
+h1:focus { outline: none; } /* heading is focused by script; the screen reader announces it */
+p { margin: 0.5rem 0; max-width: 65ch; }
+.lead { font-size: 1.125rem; color: var(--ink-soft); margin-bottom: 1.5rem; }
+
+.button {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0.75rem 1.25rem;
+  border: 2px solid var(--primary);
+  border-radius: 0.75rem;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+.button-primary { background: var(--primary); color: var(--primary-ink); font-size: 1.25rem; padding-block: 1.1rem; }
+.button-secondary { background: transparent; color: var(--primary); }
+@media (min-width: 30rem) { .button { width: auto; min-width: 14rem; } }
+
+/* Keyboard + switch-access focus must always be visible. */
+:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
+
+details {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  margin: 0.5rem 0;
+  padding: 0 1rem;
+}
+summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+details[open] { padding-bottom: 0.5rem; }
+
+.notice {
+  margin-top: 2rem;
+  padding: 1rem 1.25rem 1.25rem;
+  border: 2px solid var(--primary);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+.notice h2 { margin-top: 0.25rem; }
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: 0.5rem;
+  top: -4rem;
+  z-index: 10;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--primary);
+  border-radius: 0.5rem;
+}
+.skip-link:focus { top: 0.5rem; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+@media (forced-colors: active) {
+  .button { border: 2px solid ButtonText; }
+}
+
+/* Photo list */
+.status { margin-top: 1rem; font-weight: 600; }
+.hint { color: var(--ink-soft); margin-top: 1.5rem; }
+.back { margin-top: 2rem; }
+.photo-list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.75rem; }
+.photo-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+.photo-text { display: grid; min-width: 0; }
+.photo-position { font-weight: 700; }
+.photo-name { overflow-wrap: anywhere; color: var(--ink-soft); }
+.button-compact { width: auto; min-width: 5rem; padding-block: 0.5rem; flex-shrink: 0; }
