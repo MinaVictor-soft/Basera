@@ -1,7 +1,9 @@
-# Photo Slideshow Maker (Phase 1, in progress)
+# Basera
 
 Accessible, local-first PWA: photos + one audio file → MP4 slideshow.
 No AI, accounts, backend, paid APIs or cloud processing.
+
+**Live app**: https://minavictor-soft.github.io/Basera/ (auto-deployed from `main` via GitHub Actions on every push; see [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml))
 
 ## Run
 
